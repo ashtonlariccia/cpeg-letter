@@ -1,10 +1,10 @@
 import os
+import secrets
 
 from flask import Flask, render_template, request
-from markupsafe import escape
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "letter-dev-secret")
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["DESK_CODE"] = os.environ.get("DESK_CODE", "LETTER-8830")
 
 EXAMPLES = [
@@ -20,15 +20,7 @@ EXAMPLES = [
     },
 ]
 
-LAYOUT = """
-<article class="letter">
-  <p class="dear">Dear {{ recipient }},</p>
-  <div class="body">
-NOTE
-  </div>
-  <p class="sign">— {{ sender }}</p>
-</article>
-"""
+MAX_NOTE = 2000
 
 
 @app.get("/health")
@@ -53,19 +45,19 @@ def compose():
             result=None,
             error="Recipient, sender, and a note are required.",
         ), 400
-    source = LAYOUT.replace("NOTE", note)
-    try:
-        rendered = app.jinja_env.from_string(source).render(
-            recipient=escape(recipient),
-            sender=escape(sender),
-        )
-    except Exception:
+    if len(note) > MAX_NOTE or len(recipient) > 120 or len(sender) > 120:
         return render_template(
             "home.html",
             examples=EXAMPLES,
             result=None,
-            error="That note could not be laid out.",
+            error="That note is too long to set on one card.",
         ), 400
+    # The note is data passed into a fixed template, never template source.
+    # Autoescaping in letter.html turns any {{ }} or <tags> into plain text.
+    paragraphs = [p.strip() for p in note.replace("\r\n", "\n").split("\n\n") if p.strip()]
+    rendered = render_template(
+        "letter.html", recipient=recipient, sender=sender, paragraphs=paragraphs
+    )
     return render_template("home.html", examples=EXAMPLES, result=rendered, error=None)
 
 

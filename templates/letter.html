@@ -1,0 +1,7 @@
+<article class="letter">
+  <p class="dear">Dear {{ recipient }},</p>
+  <div class="body">
+    {% for p in paragraphs %}<p>{{ p }}</p>{% endfor %}
+  </div>
+  <p class="sign">— {{ sender }}</p>
+</article>

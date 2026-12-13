@@ -5,5 +5,5 @@ services:
       - "3000:3000"
     environment:
       PORT: "3000"
-      SECRET_KEY: ${SECRET_KEY:-letter-dev-secret}
+      SECRET_KEY: ${SECRET_KEY:-}
     restart: unless-stopped
